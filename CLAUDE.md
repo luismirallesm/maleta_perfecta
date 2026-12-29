@@ -15,7 +15,7 @@ Piezas principales dentro de `App.jsx`:
 - Constantes: `LUGGAGE_TYPES` (capacidad en unidades de "volumen"), `CLIMATES`, `ACTIVITIES`, `CATEGORY_ORDER`, `CATEGORY_COLORS`.
 - `buildGeneratedList({ dias, clima, actividades, lavaRopa })` — genera la lista base. Cada ítem tiene `qty` y `weight` (volumen relativo; documentos = 0).
 - `assignZone(category, item, kind)` + `ZONES_BY_KIND` — asigna cada ítem a una zona de la mochila o maleta.
-- `PackingSilhouette` — silueta SVG de mochila/maleta con bloques de color semitransparentes por categoría y zona, sin texto dentro (las etiquetas de zona van a la izquierda).
+- `PackingSilhouette` — corte transversal oscuro (variante B) de mochila/maleta: capas por zona con bloques de color por categoría + iconos sin texto, numeradas por orden de llenado (1 = fondo), puntos de peso, animación de llenado y botón de repetir. Las etiquetas van a la derecha.
 - `LegCard` — un tramo del viaje (destino, fecha, noches, clima, actividades). El componente `PackingApp` soporta hasta 6 tramos.
 - APIs de clima (Open-Meteo, gratuitas, sin clave): geocoding, forecast (hasta ~16 días vista) y archive (media de los 3 años anteriores si el viaje es más lejano). Si un solo día viene vacío, se amplía el rango 2 días.
 

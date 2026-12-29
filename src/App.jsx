@@ -376,114 +376,169 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-const INTERIOR_BOX = {
-  mochila: { top: 61, height: 252, left: "16%", width: "68%" },
-  maleta: { top: 36, height: 288, left: "15%", width: "70%" },
+const DARK_BG = "#20302C";
+const CREAM_TXT = "#F4ECD8";
+const MUSTARD_LIGHT = "#E8B24A";
+const CAT_DARK = {
+  Ropa: "#3C9482",
+  Calzado: "#D2603F",
+  Aseo: "#5E9BC4",
+  Electrónica: "#E8B24A",
+  Documentos: "#8C8273",
+  Extras: "#A689CF",
 };
+
+const ICON_PATHS = {
+  doc: ["M7 3h7l4 4v14H7z", "M14 3v4h4M10 12h5M10 16h5"],
+  plug: ["M9 3v5M15 3v5M7 8h10v3a5 5 0 0 1-10 0zM12 16v5"],
+  glasses: ["M3.5 14 5 8M20.5 14 19 8M10.5 14h3", "M7 10.5a3.5 3.5 0 1 0 .01 0M17 10.5a3.5 3.5 0 1 0 .01 0"],
+  boot: ["M5 3h6v7l7 2.5c1.5.5 2 1.5 2 3V19H5z", "M5 16h15"],
+  pouch: ["M4 8h16v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z", "M8 8V6a4 4 0 0 1 8 0v2M4 13h16"],
+  jacket: ["M8 3 3 6l1 6 3-1v10h10V11l3 1 1-6-5-3-4 3z", "M12 6v15"],
+  shirt: ["M8 3 3 6l2.5 4L8 9v12h8V9l2.5 1L21 6l-5-3a4 4 0 0 1-8 0z"],
+  trousers: ["M7 3h10l1 18h-5l-1-9-1 9H6z"],
+  sock: ["M9 3h6v8l4 5a3 3 0 0 1-2 5H9a3 3 0 0 1-3-3z"],
+  bottle: ["M10 2h4v3l1.5 2.5V21a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1V7.5L10 5z", "M8.5 12h7"],
+  moon: ["M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"],
+  flip: ["M12 3c3 0 4.5 2 4.5 5s-1 5-1 8-1.5 5-3.5 5-3.5-2-3.5-5-1-5-1-8 1.5-5 4.5-5z", "M12 8v4M12 12 9 9M12 12l3-3"],
+  towel: ["M5 3h14v18H5z", "M5 8h14M5 16h14"],
+};
+
+function iconFor(category, name) {
+  const n = name.toLowerCase();
+  if (/pijama/.test(n)) return "moon";
+  if (/chancla|sandalia/.test(n)) return "flip";
+  if (/toalla/.test(n)) return "towel";
+  if (/gafas/.test(n)) return "glasses";
+  if (/pantal|short|falda|bañador|mallas/.test(n)) return "trousers";
+  if (/calcet|interior|boxer|braga|slip/.test(n)) return "sock";
+  if (/abrigo|chaqueta|sudadera|cortavientos|impermeable|chubasquero|polar|plumas|blazer|americana/.test(n)) return "jacket";
+  if (/botella|cantimplora/.test(n)) return "bottle";
+  if (/zapat|bota|zapatilla/.test(n)) return "boot";
+  if (/cargador|adaptador|enchufe|bater|móvil|movil|portátil|portatil|auricular|cámara|camara/.test(n)) return "plug";
+  if (/pasaporte|dni|documento|billete|seguro|tarjeta|reserva|carnet|licencia/.test(n)) return "doc";
+  if (/neceser|cepillo|champú|champu|crema|desodorante|aseo|protector/.test(n)) return "pouch";
+  const byCat = { Ropa: "shirt", Calzado: "boot", Aseo: "pouch", Electrónica: "plug", Documentos: "doc", Extras: "bottle" };
+  return byCat[category] || "shirt";
+}
+
+function SilIcon({ id, size, color }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICON_PATHS[id].map((d, i) => <path key={i} d={d} />)}
+    </svg>
+  );
+}
 
 function PackingSilhouette({ kind, zoneDefs, zoneCategoryVolumes }) {
   const isBackpack = kind === "mochila";
-  const box = INTERIOR_BOX[kind];
-  return (
-    <div style={{ display: "flex", gap: 8, margin: "0 auto", width: "fit-content" }}>
-      <div style={{ display: "flex", flexDirection: "column", gap: 3, width: 92, marginTop: box.top, height: box.height }}>
-        {zoneDefs.map((z) => (
-          <div key={z.key} style={{ flex: z.flex, minHeight: 0, display: "flex", alignItems: "center" }}>
-            <span
-              title={z.hint}
-              style={{
-                fontSize: 9.5,
-                fontFamily: "'IBM Plex Mono', monospace",
-                fontWeight: 700,
-                color: TEAL_DARK,
-                lineHeight: 1.2,
-                textAlign: "right",
-                width: "100%",
-              }}
-            >
-              {z.label}
-            </span>
-          </div>
-        ))}
-      </div>
+  const [run, setRun] = useState(0);
+  const TOTAL = 470;
+  const GAP = 6;
+  const totalFlex = zoneDefs.reduce((s, z) => s + z.flex, 0);
+  const heights = zoneDefs.map((z) => Math.round((z.flex / totalFlex) * TOTAL));
+  const zoneVol = zoneDefs.map((z) => (zoneCategoryVolumes[z.key] || []).reduce((s, c) => s + c.volume, 0));
+  const sumVol = zoneVol.reduce((s, v) => s + v, 0) || 1;
+  const pipsFor = (v) => (v <= 0 ? 0 : v / sumVol < 0.2 ? 1 : v / sumVol < 0.4 ? 2 : 3);
+  const n = zoneDefs.length;
+  const shellH = TOTAL + GAP * (n - 1) + 16;
+  const outline = "rgba(244,236,216,.85)";
+  const faint = "rgba(244,236,216,.3)";
 
-      <div style={{ position: "relative", width: 220, height: 360, flexShrink: 0 }}>
-        <svg
-          viewBox={isBackpack ? "0 0 240 380" : "0 0 260 380"}
-          width="220"
-          height="360"
-          style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none" }}
-        >
+  return (
+    <div style={{ width: 350, maxWidth: "100%", color: CREAM_TXT, flexShrink: 0 }}>
+      <style>{`
+        @keyframes sil-drop { from { opacity: 0; transform: translateY(-44px) scale(.95); } }
+        @keyframes sil-rise { from { opacity: 0; transform: translateX(10px); } }
+        @media (prefers-reduced-motion: reduce) { [data-sil] { animation: none !important; } }
+      `}</style>
+      <div key={run} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+        <div style={{ width: 22, flex: "none", height: 24 + shellH, boxSizing: "border-box", paddingTop: 30, display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M8 0 15 12H1z" fill={MUSTARD_LIGHT} /></svg>
+          <div style={{ flex: 1, width: 2, background: "rgba(244,236,216,.35)" }} />
+          <span style={{ writingMode: "vertical-rl", transform: "rotate(180deg)", padding: "8px 0", font: "600 10px 'IBM Plex Mono', monospace", letterSpacing: 1.6, color: MUSTARD_LIGHT, whiteSpace: "nowrap" }}>ORDEN DE LLENADO</span>
+          <div style={{ flex: 1, width: 2, background: "rgba(244,236,216,.35)" }} />
+        </div>
+
+        <div style={{ width: 176, flex: "none" }}>
           {isBackpack ? (
-            <g fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" opacity={0.55}>
-              <path d="M70,25 C40,90 42,170 50,260" />
-              <path d="M170,25 C200,90 198,170 190,260" />
-              <rect x="60" y="8" width="120" height="55" rx="26" />
-              <rect x="38" y="55" width="164" height="300" rx="46" />
-              <rect x="18" y="205" width="26" height="85" rx="13" />
-              <rect x="196" y="205" width="26" height="85" rx="13" />
-              <rect x="55" y="235" width="130" height="95" rx="18" strokeDasharray="4 4" />
-            </g>
+            <div style={{ margin: "0 auto", width: 52, height: 22, border: `5px solid ${outline}`, borderBottom: "none", borderRadius: "30px 30px 0 0", boxSizing: "border-box" }} />
           ) : (
-            <g fill="none" stroke={INK} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" opacity={0.55}>
-              <rect x="30" y="30" width="200" height="320" rx="18" />
-              <rect x="42" y="42" width="176" height="296" rx="12" strokeDasharray="4 4" />
-              <rect x="108" y="6" width="44" height="26" rx="8" />
-              <line x1="118" y1="30" x2="118" y2="12" />
-              <line x1="142" y1="30" x2="142" y2="12" />
-              <circle cx="70" cy="358" r="11" />
-              <circle cx="190" cy="358" r="11" />
-              <rect x="46" y="248" width="168" height="88" rx="14" strokeDasharray="4 4" />
-            </g>
+            <div style={{ margin: "0 auto", width: 70, height: 22, position: "relative" }}>
+              <div style={{ position: "absolute", left: 10, bottom: 0, width: 5, height: 22, background: outline, borderRadius: "3px 3px 0 0" }} />
+              <div style={{ position: "absolute", right: 10, bottom: 0, width: 5, height: 22, background: outline, borderRadius: "3px 3px 0 0" }} />
+              <div style={{ position: "absolute", left: 10, right: 10, top: 0, height: 7, background: outline, borderRadius: 4 }} />
+            </div>
           )}
-        </svg>
-        <div
-          style={{
-            position: "absolute",
-            left: box.left,
-            top: box.top,
-            width: box.width,
-            height: box.height,
-            display: "flex",
-            flexDirection: "column",
-            gap: 3,
-          }}
-        >
-          {zoneDefs.map((z) => {
-            const segments = zoneCategoryVolumes[z.key] || [];
+          <div style={{ width: 176, boxSizing: "border-box", border: `2px solid ${outline}`, background: "rgba(255,255,255,.04)", borderRadius: isBackpack ? "46px 46px 30px 30px" : 16, padding: 6, boxShadow: "0 0 44px rgba(232,178,74,.16)", display: "flex", flexDirection: "column", gap: GAP }}>
+            {zoneDefs.map((z, i) => {
+              const segments = zoneCategoryVolumes[z.key] || [];
+              const first = i === 0, last = i === n - 1;
+              const rad = isBackpack
+                ? `${first ? 30 : 10}px ${first ? 30 : 10}px ${last ? 24 : 10}px ${last ? 24 : 10}px`
+                : "8px";
+              const delay = (n - 1 - i) * 0.25;
+              return (
+                <div
+                  key={z.key}
+                  data-sil
+                  style={{ height: heights[i], borderRadius: rad, border: `1.5px ${segments.length ? "solid" : "dashed"} ${faint}`, background: "rgba(255,255,255,.05)", display: "flex", gap: 3, padding: 4, boxSizing: "border-box", animation: "sil-drop .6s cubic-bezier(.2,.9,.3,1.15) backwards", animationDelay: `${delay}s` }}
+                >
+                  {segments.map(({ category, volume, items }) => {
+                    const col = CAT_DARK[category];
+                    const icons = [...new Set(items.map((it) => iconFor(category, it)))].slice(0, 4);
+                    const inkOnIt = category === "Electrónica" ? DARK_BG : CREAM_TXT;
+                    return (
+                      <div
+                        key={category}
+                        title={`${category}: ${items.join(", ")}`}
+                        style={{ flexGrow: Math.max(volume, 0.5), flexBasis: 0, minWidth: 26, borderRadius: 6, background: `linear-gradient(180deg, ${hexToRgba(col, 0.97)}, ${hexToRgba(col, 0.55)})`, boxShadow: `0 0 14px ${hexToRgba(col, 0.5)}`, display: "flex", alignItems: "center", justifyContent: "center", flexWrap: "wrap", gap: 4, padding: 4, boxSizing: "border-box", overflow: "hidden" }}
+                      >
+                        {icons.map((id) => <SilIcon key={id} id={id} size={icons.length > 2 ? 18 : 22} color={inkOnIt} />)}
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })}
+          </div>
+          {!isBackpack && (
+            <div style={{ display: "flex", justifyContent: "space-between", padding: "0 26px" }}>
+              <div style={{ width: 14, height: 14, borderRadius: "50%", border: `2px solid ${outline}`, boxSizing: "border-box", marginTop: 2 }} />
+              <div style={{ width: 14, height: 14, borderRadius: "50%", border: `2px solid ${outline}`, boxSizing: "border-box", marginTop: 2 }} />
+            </div>
+          )}
+        </div>
+
+        <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: GAP, paddingTop: 30 }}>
+          {zoneDefs.map((z, i) => {
+            const pips = pipsFor(zoneVol[i]);
             return (
-              <div
-                key={z.key}
-                style={{
-                  flex: z.flex,
-                  minHeight: 0,
-                  borderRadius: 8,
-                  overflow: "hidden",
-                  display: "flex",
-                  gap: 2,
-                  background: segments.length ? "transparent" : "rgba(32,48,44,0.06)",
-                  border: segments.length ? "none" : "1px dashed rgba(32,48,44,0.15)",
-                }}
-              >
-                {segments.map(({ category, volume, items }) => (
-                  <div
-                    key={category}
-                    title={`${category}: ${items.join(", ")}`}
-                    style={{
-                      flexGrow: Math.max(volume, 0.4),
-                      flexBasis: 0,
-                      minWidth: 6,
-                      height: "100%",
-                      borderRadius: 4,
-                      background: hexToRgba(CATEGORY_COLORS[category], 0.55),
-                    }}
-                  />
-                ))}
+              <div key={z.key} data-sil style={{ height: heights[i], display: "flex", alignItems: "center", gap: 5, animation: "sil-rise .5s ease-out backwards", animationDelay: `${(n - 1 - i) * 0.25 + 0.5}s` }}>
+                <div style={{ width: 6, flex: "none", borderTop: "1.5px dashed rgba(244,236,216,.5)" }} />
+                <div style={{ width: 20, flex: "none", font: "800 30px/1 'Big Shoulders Display', sans-serif", color: MUSTARD_LIGHT }}>{n - i}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 12.5, lineHeight: 1.2 }}>{z.label.split(" — ")[0]}</div>
+                  <div style={{ font: "500 10px/1.25 'IBM Plex Mono', monospace", color: "rgba(244,236,216,.72)", marginTop: 2 }}>{z.hint}</div>
+                  <div style={{ display: "flex", gap: 3, marginTop: 5 }}>
+                    {[0, 1, 2].map((k) => (
+                      <span key={k} style={{ width: 7, height: 7, borderRadius: "50%", boxSizing: "border-box", background: k < pips ? MUSTARD_LIGHT : "transparent", border: k < pips ? "none" : "1.2px solid rgba(244,236,216,.5)" }} />
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           })}
         </div>
       </div>
+
+      <button
+        onClick={() => setRun((r) => r + 1)}
+        style={{ marginTop: 16, width: "100%", height: 44, border: "none", borderRadius: 999, background: MUSTARD_LIGHT, color: DARK_BG, font: "700 13.5px Inter, sans-serif", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, cursor: "pointer" }}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={DARK_BG} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></svg>
+        Volver a llenar {isBackpack ? "la mochila" : "la maleta"}
+      </button>
     </div>
   );
 }
@@ -1094,11 +1149,11 @@ export default function PackingApp() {
           </div>
         </div>
 
-        <div className="no-print" style={{ background: PAPER_DARK, border: "1.5px solid rgba(32,48,44,0.15)", borderRadius: 18, padding: 24, marginTop: 24 }}>
-          <h3 style={{ fontFamily: "'Big Shoulders Display', sans-serif", fontWeight: 800, fontSize: 22, color: TEAL_DARK, margin: "0 0 4px" }}>
+        <div className="no-print" style={{ background: DARK_BG, color: CREAM_TXT, borderRadius: 18, padding: 24, marginTop: 24 }}>
+          <h3 style={{ fontFamily: "'Big Shoulders Display', sans-serif", fontWeight: 800, fontSize: 30, color: CREAM_TXT, margin: "0 0 4px", letterSpacing: 0.3 }}>
             CÓMO REPARTIRLO
           </h3>
-          <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "rgba(32,48,44,0.65)", margin: "0 0 18px" }}>
+          <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 11.5, color: "rgba(244,236,216,0.72)", margin: "0 0 18px" }}>
             guía visual para {luggageKind === "mochila" ? "tu mochila" : "tu maleta"}, según lo que llevas
           </p>
           <div style={{ display: "flex", gap: 28, flexWrap: "wrap", alignItems: "flex-start" }}>
@@ -1106,8 +1161,8 @@ export default function PackingApp() {
             <div style={{ flex: "1 1 240px", minWidth: 240 }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 16 }}>
                 {CATEGORY_ORDER.map((c) => (
-                  <span key={c} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12.5, fontWeight: 600 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 3, background: CATEGORY_COLORS[c], display: "inline-block" }} />
+                  <span key={c} style={{ display: "flex", alignItems: "center", gap: 6, padding: "4px 10px", border: "1px solid rgba(244,236,216,.3)", borderRadius: 999, fontSize: 12.5, fontWeight: 600 }}>
+                    <span style={{ width: 10, height: 10, borderRadius: "50%", background: CAT_DARK[c], display: "inline-block" }} />
                     {c}
                   </span>
                 ))}
@@ -1117,7 +1172,7 @@ export default function PackingApp() {
                   <li key={i}>{t}</li>
                 ))}
               </ul>
-              <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, opacity: 0.5, marginTop: 14 }}>
+              <p style={{ fontFamily: "'IBM Plex Mono', monospace", fontSize: 10.5, opacity: 0.6, marginTop: 14 }}>
                 Basado en pautas habituales de mochilas de trekking (peso pesado cerca de la espalda y centrado, ligero-voluminoso al fondo) adaptadas a equipaje de viaje. Es una guía orientativa, no una ciencia exacta.
               </p>
             </div>
